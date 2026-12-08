@@ -2,10 +2,12 @@
 
 ## Repository purpose
 
-This repo is a public library of Home Assistant assets: blueprints, custom
-components, and example/reference configs. It is **not** a live Home
-Assistant config directory — nothing here is pulled directly into a running
-instance. Items are copied or symlinked into a live config as needed.
+This repo (`ha-blueprints`) is a public library of Home Assistant automation
+and script blueprints. It is **not** a live Home Assistant config directory
+— nothing here is pulled directly into a running instance. Blueprints are
+imported into Home Assistant by URL as needed (Settings → Automations &
+Scenes → Blueprints → Import Blueprint). HACS is not used here: HACS has no
+blueprint category, so blueprints are never installed through it.
 
 ## Public repo — content rules
 
@@ -19,14 +21,14 @@ following:
   long-lived credentials)
 - Any other context specific to a particular person's home or installation
 
-Example configs and blueprints must use placeholder values (e.g.
-`!secret example_token`, `192.0.2.1`, `Living Room` as a generic example
-name) rather than real values. When reviewing or writing files in this repo,
-flag anything that looks like it leaked from a real, local Home Assistant
-instance.
+Blueprints must expose anything specific to a real installation (entity
+IDs, locations, etc.) as a blueprint `input` rather than hardcoding it, and
+any example values in descriptions/defaults must be generic placeholders
+(e.g. `Living Room`) rather than real values. When reviewing or writing
+files in this repo, flag anything that looks like it leaked from a real,
+local Home Assistant instance.
 
 ## Layout
 
-- `blueprints/` — automation and script blueprints
-- `custom_components/` — custom integrations (HACS-style layout)
-- `packages/` — example Home Assistant packages/config snippets
+- `blueprints/automation/` — automation blueprints
+- `blueprints/script/` — script blueprints
