@@ -1,0 +1,122 @@
+blueprint:
+  name: Sunrise Alarm
+  description: >
+    Gradually turns on a light at a set time (like a sunrise alarm), using
+    Adaptive Lighting's manual-control override, then restores adaptive
+    control after a delay. Optionally turns off a fan/power switch when
+    the alarm fires. Guarded by an input_boolean "enabled" toggle that
+    turns itself off once triggered (so it fires once per toggle-on).
+  domain: automation
+  input:
+    alarm_time:
+      name: Alarm Time
+      description: Time the sunrise alarm should start.
+      default: "06:30:00"
+      selector:
+        time: {}
+    enabled_toggle:
+      name: Enabled Toggle
+      description: >
+        input_boolean that must be "on" for the alarm to fire. It is
+        turned back off automatically once the alarm triggers.
+      selector:
+        entity:
+          domain: input_boolean
+    alarm_light:
+      name: Alarm Light
+      description: The light to gradually brighten.
+      selector:
+        entity:
+          domain: light
+    adaptive_lighting_switch:
+      name: Adaptive Lighting Switch
+      description: >
+        The switch.adaptive_lighting_adapt_brightness_* entity for this
+        room, used to suspend/resume adaptive control around the fade.
+      selector:
+        entity:
+          domain: switch
+    fade_duration:
+      name: Fade Duration
+      description: How long the light takes to reach full brightness.
+      default:
+        minutes: 30
+      selector:
+        duration: {}
+    target_brightness_pct:
+      name: Target Brightness (%)
+      description: Brightness the light should reach at the end of the fade.
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider
+    power_switch:
+      name: Power/Fan Switch (optional)
+      description: >
+        An input_boolean (e.g. a fan) to turn off once the fade completes.
+        Leave unset if not needed.
+      default: null
+      selector:
+        entity:
+          domain: input_boolean
+
+trigger:
+  - platform: time
+    at: !input alarm_time
+
+condition:
+  - condition: state
+    entity_id: !input enabled_toggle
+    state: "on"
+
+variables:
+  power_switch: !input power_switch
+  fade_duration: !input fade_duration
+  fade_seconds: >-
+    {{ (fade_duration.hours | default(0, true) | int) * 3600
+       + (fade_duration.minutes | default(0, true) | int) * 60
+       + (fade_duration.seconds | default(0, true) | int) }}
+
+action:
+  - action: input_boolean.turn_off
+    target:
+      entity_id: !input enabled_toggle
+    data: {}
+
+  - action: adaptive_lighting.set_manual_control
+    data:
+      manual_control: true
+      lights:
+        - !input alarm_light
+      entity_id: !input adaptive_lighting_switch
+
+  - action: light.turn_on
+    target:
+      entity_id: !input alarm_light
+    data:
+      brightness_pct: !input target_brightness_pct
+      transition: "{{ fade_seconds }}"
+
+  - delay:
+      seconds: "{{ fade_seconds }}"
+
+  - action: adaptive_lighting.set_manual_control
+    data:
+      manual_control: false
+      lights:
+        - !input alarm_light
+      entity_id: !input adaptive_lighting_switch
+
+  - if:
+      - condition: template
+        value_template: "{{ power_switch not in [none, ''] }}"
+    then:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: "{{ power_switch }}"
+        data: {}
+
+mode: single
